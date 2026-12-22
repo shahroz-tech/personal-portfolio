@@ -1,5 +1,5 @@
 import { DEFAULT_GITHUB_PULSE } from "./default-data";
-import type { GitHubPulseData } from "./types";
+import type { GitHubContributionDay, GitHubPulseData } from "./types";
 
 interface GhRepo {
   name: string;
@@ -10,20 +10,115 @@ interface GhRepo {
   fork: boolean;
 }
 
+interface GraphQLCalendarResponse {
+  data?: {
+    user?: {
+      contributionsCollection?: {
+        contributionCalendar?: {
+          totalContributions: number;
+          weeks: {
+            contributionDays: {
+              date: string;
+              contributionCount: number;
+              contributionLevel:
+                | "NONE"
+                | "FIRST_QUARTILE"
+                | "SECOND_QUARTILE"
+                | "THIRD_QUARTILE"
+                | "FOURTH_QUARTILE";
+            }[];
+          }[];
+        };
+      };
+    };
+  };
+}
+
+const LEVEL_MAP: Record<string, number> = {
+  NONE: 0,
+  FIRST_QUARTILE: 1,
+  SECOND_QUARTILE: 2,
+  THIRD_QUARTILE: 3,
+  FOURTH_QUARTILE: 4,
+};
+
+async function fetchRealContributions(
+  cleanUser: string,
+  token: string
+): Promise<{ totalContributions: number; contributions: GitHubContributionDay[] } | null> {
+  try {
+    const query = `
+      query($login: String!) {
+        user(login: $login) {
+          contributionsCollection {
+            contributionCalendar {
+              totalContributions
+              weeks {
+                contributionDays {
+                  date
+                  contributionCount
+                  contributionLevel
+                }
+              }
+            }
+          }
+        }
+      }
+    `;
+    const res = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "User-Agent": "shahroz-portfolio-app",
+      },
+      body: JSON.stringify({ query, variables: { login: cleanUser } }),
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as GraphQLCalendarResponse;
+    const calendar = json.data?.user?.contributionsCollection?.contributionCalendar;
+    if (!calendar) return null;
+
+    const contributions: GitHubContributionDay[] = [];
+    for (const week of calendar.weeks) {
+      for (const day of week.contributionDays) {
+        contributions.push({
+          date: day.date,
+          count: day.contributionCount,
+          level: LEVEL_MAP[day.contributionLevel] ?? 0,
+        });
+      }
+    }
+
+    return {
+      totalContributions: calendar.totalContributions,
+      contributions,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getGitHubPulse(username: string): Promise<GitHubPulseData> {
   const cleanUser = username.replace(/[^a-zA-Z0-9-]/g, "") || "shahroz-tech";
+  const token = process.env.GITHUB_TOKEN || "";
   const headers: HeadersInit = {
     Accept: "application/vnd.github+json",
     "User-Agent": "shahroz-portfolio-app",
   };
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   try {
-    const [userRes, reposRes] = await Promise.all([
+    const [userRes, reposRes, calendar] = await Promise.all([
       fetch(`https://api.github.com/users/${cleanUser}`, { headers, next: { revalidate: 3600 } }),
-      fetch(`https://api.github.com/users/${cleanUser}/repos?per_page=100&sort=updated`, { headers, next: { revalidate: 3600 } }),
+      fetch(`https://api.github.com/users/${cleanUser}/repos?per_page=100&sort=updated`, {
+        headers,
+        next: { revalidate: 3600 },
+      }),
+      token ? fetchRealContributions(cleanUser, token) : Promise.resolve(null),
     ]);
 
     if (!userRes.ok || !reposRes.ok) {
@@ -63,6 +158,8 @@ export async function getGitHubPulse(username: string): Promise<GitHubPulseData>
       followers: userData.followers ?? 0,
       languages: languages.length > 0 ? languages : DEFAULT_GITHUB_PULSE.languages,
       recentRepos: recentRepos.length > 0 ? recentRepos : DEFAULT_GITHUB_PULSE.recentRepos,
+      totalContributions: calendar?.totalContributions,
+      contributions: calendar?.contributions,
       source: "live",
     };
   } catch {

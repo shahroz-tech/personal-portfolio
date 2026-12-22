@@ -150,11 +150,19 @@ export interface CertificationDTO {
   sortOrder: number;
 }
 
+export interface GitHubContributionDay {
+  date: string;
+  count: number;
+  level: number; // 0..4
+}
+
 export interface GitHubPulseData {
   username: string;
   publicRepos: number;
   followers: number;
   languages: { name: string; pct: number }[];
   recentRepos: { name: string; language: string; url: string; updatedAt: string; homepage: string | null }[];
+  totalContributions?: number;
+  contributions?: GitHubContributionDay[];
   source: "live" | "fallback";
 }
