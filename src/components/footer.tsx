@@ -44,9 +44,6 @@ export function Footer({ settings }: { settings: SiteSettingsDTO }) {
           <a href={settings.linkedinUrl} target="_blank" rel="noreferrer" className="hover:text-[var(--fg)]">
             LinkedIn
           </a>
-          <Link href="/admin" className="text-accent hover:underline">
-            Admin
-          </Link>
         </div>
       </div>
     </footer>
