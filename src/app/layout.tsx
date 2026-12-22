@@ -28,6 +28,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   return {
     metadataBase: new URL(baseUrl),
+    alternates: {
+      canonical: "./",
+    },
     title: {
       default: `${settings.fullName} — ${settings.roleLabel}`,
       template: `%s | ${settings.fullName}`,
