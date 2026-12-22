@@ -23,19 +23,27 @@ export default function Image() {
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <div
             style={{
-              width: 48,
-              height: 48,
-              borderRadius: 10,
-              background: "#3ecf8e",
-              color: "#041910",
+              width: 52,
+              height: 52,
+              borderRadius: 14,
+              background: "#090d12",
+              border: "2px solid rgba(255,255,255,0.14)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontWeight: 800,
-              fontSize: 22,
             }}
           >
-            MS
+            <svg viewBox="0 0 64 64" width="40" height="40">
+              <path
+                d="M44 19H25.5a7.5 7.5 0 0 0 0 15h11a7.5 7.5 0 0 1 0 15H19"
+                fill="none"
+                stroke="#f3f6f9"
+                strokeWidth="6.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="49" cy="49" r="5.5" fill="#3ecf8e" />
+            </svg>
           </div>
           <span style={{ fontSize: 24, color: "#3ecf8e", fontFamily: "monospace" }}>
             shahroz.dev

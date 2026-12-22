@@ -351,23 +351,43 @@ export default async function HomePage() {
             <h2 className="display-heading text-3xl font-bold tracking-tight mt-1">Certifications &amp; Awards</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {certifications.map((c) => (
-              <div key={c.id} className="surface p-4 flex items-start gap-3">
-                <Award className="h-4 w-4 text-accent shrink-0 mt-1" />
-                <div className="text-xs space-y-1">
-                  <div className="font-semibold text-sm">{c.title}</div>
-                  <div className="font-mono text-muted">
-                    {c.issuer}
-                    {c.yearLabel ? ` · ${c.yearLabel}` : ""}
-                  </div>
-                  {c.credentialUrl && (
-                    <a href={c.credentialUrl} target="_blank" rel="noreferrer" className="text-accent font-mono hover:underline inline-block">
-                      Verify ↗
+            {certifications.map((c) => {
+              const isImg = /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(c.credentialUrl || "");
+              return (
+                <div key={c.id} className="surface p-4 space-y-3">
+                  {isImg && (
+                    <a
+                      href={c.credentialUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block relative aspect-video overflow-hidden rounded-lg border border-line group"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={c.credentialUrl}
+                        alt={c.title}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
                     </a>
                   )}
+                  <div className="flex items-start gap-3">
+                    <Award className="h-4 w-4 text-accent shrink-0 mt-1" />
+                    <div className="text-xs space-y-1">
+                      <div className="font-semibold text-sm">{c.title}</div>
+                      <div className="font-mono text-muted">
+                        {c.issuer}
+                        {c.yearLabel ? ` · ${c.yearLabel}` : ""}
+                      </div>
+                      {c.credentialUrl && (
+                        <a href={c.credentialUrl} target="_blank" rel="noreferrer" className="text-accent font-mono hover:underline inline-block">
+                          {isImg ? "View full image ↗" : "Verify ↗"}
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

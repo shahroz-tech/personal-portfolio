@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, FolderKanban, FileText, Mail, Settings, LogOut, ExternalLink, Loader2 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions";
+import { BrandLogo } from "@/components/brand-logo";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Analytics", icon: BarChart3, exact: true },
@@ -32,7 +33,7 @@ export function AdminSidebar({ email, unreadCount, dbConfigured }: { email: stri
           onClick={() => pathname !== "/admin" && setNavState({ from: pathname, to: "/admin" })}
           className="flex items-center gap-2.5"
         >
-          <span className="h-8 w-8 flex items-center justify-center font-mono text-xs font-bold btn-accent">MS</span>
+          <BrandLogo className="h-8 w-8" />
           <div className="leading-tight">
             <div className="text-sm font-semibold">Admin Studio</div>
             <div className="text-[11px] font-mono text-muted truncate max-w-[140px]">{email}</div>

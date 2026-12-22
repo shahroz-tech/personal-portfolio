@@ -469,11 +469,18 @@ export async function deleteTestimonialAction(id: string) {
   return { ok: true };
 }
 
-export async function saveCertificationAction(payload: { title: string; issuer: string; yearLabel: string; credentialUrl: string }) {
+export async function saveCertificationAction(
+  payload: { title: string; issuer: string; yearLabel: string; credentialUrl: string },
+  id?: string | null
+) {
   await requireAdminSession();
   assertDb();
   if (!isValidSafeUrl(payload.credentialUrl)) return { ok: false, error: "Invalid credential URL." };
-  await prisma.certification.create({ data: { ...payload, visible: true } });
+  if (id) {
+    await prisma.certification.update({ where: { id }, data: { ...payload } });
+  } else {
+    await prisma.certification.create({ data: { ...payload, visible: true } });
+  }
   revalidatePortfolio();
   return { ok: true };
 }

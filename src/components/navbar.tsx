@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Menu, Moon, Search, Sparkles, Sun, X, Check } from "lucide-react";
 import { useSite } from "./site-provider";
+import { BrandLogo } from "./brand-logo";
 import type { DesignStyle, SiteSettingsDTO } from "@/lib/types";
 
 const DESIGN_OPTIONS: { id: DesignStyle; label: string; desc: string }[] = [
@@ -52,9 +53,7 @@ export function Navbar({ settings }: { settings: SiteSettingsDTO }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <span className="h-8 w-8 flex items-center justify-center font-mono text-xs font-bold btn-accent">
-            {settings.brandMark}
-          </span>
+          <BrandLogo className="h-8 w-8" />
           <span className="font-semibold text-sm tracking-tight hidden sm:inline">{settings.domainLabel}</span>
         </Link>
 
@@ -187,8 +186,8 @@ export function Navbar({ settings }: { settings: SiteSettingsDTO }) {
               {link.label}
             </Link>
           ))}
-          <div className="pt-3 mt-2 border-t border-line flex flex-wrap gap-2">
-            {allowMotionToggle && (
+          {allowMotionToggle && (
+            <div className="sm:hidden pt-3 mt-2 border-t border-line flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={toggleMotion}
@@ -197,15 +196,8 @@ export function Navbar({ settings }: { settings: SiteSettingsDTO }) {
                 <Sparkles className={`h-3.5 w-3.5 ${motionOn ? "text-accent" : "text-muted"}`} />
                 {motionOn ? "Motion: ON" : "Motion: OFF"}
               </button>
-            )}
-            <Link
-              href="/admin"
-              onClick={() => setMenuOpen(false)}
-              className="px-3 py-2 btn-ghost text-xs font-mono text-accent"
-            >
-              Admin Studio
-            </Link>
-          </div>
+            </div>
+          )}
         </div>
       )}
     </header>

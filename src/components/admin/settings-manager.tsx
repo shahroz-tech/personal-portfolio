@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, Upload } from "lucide-react";
+import { Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import {
   changePasswordAction,
   deleteCertificationAction,
@@ -67,11 +67,39 @@ export function SettingsManager({
   const [saving, setSaving] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
 
+  const [editingExpId, setEditingExpId] = useState<string | null>(null);
   const [newExp, setNewExp] = useState({ role: "", company: "", location: "Pakistan", periodLabel: "", badge: "", highlights: "", visible: true });
   const [newNow, setNewNow] = useState({ dateLabel: "", title: "", description: "", isCurrent: true });
   const [newTest, setNewTest] = useState({ name: "", role: "", company: "", quote: "" });
+  const [editingCertId, setEditingCertId] = useState<string | null>(null);
+  const [uploadingCert, setUploadingCert] = useState(false);
   const [newCert, setNewCert] = useState({ title: "", issuer: "", yearLabel: "", credentialUrl: "" });
   const [pw, setPw] = useState({ current: "", next: "" });
+
+  const handleCertImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCert(true);
+    try {
+      const fd = new FormData();
+      fd.append("bucket", "note-covers");
+      fd.append("file", file);
+      fd.append("prefix", "certifications");
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || "Image upload failed.", "error");
+        return;
+      }
+      setNewCert((c) => ({ ...c, credentialUrl: data.url }));
+      toast("Certificate image uploaded — click Save/Add to apply!");
+    } catch {
+      toast("Image upload network error.", "error");
+    } finally {
+      setUploadingCert(false);
+      e.target.value = "";
+    }
+  };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,14 +274,52 @@ export function SettingsManager({
         <h2 className="font-semibold text-base">Experience Timeline Entries</h2>
         <div className="space-y-2">
           {experiences.map((exp) => (
-            <div key={exp.id} className="surface-soft p-3 flex items-center justify-between gap-3 text-xs">
+            <div key={exp.id} className={`surface-soft p-3 flex items-center justify-between gap-3 text-xs ${editingExpId === exp.id ? "border-[var(--accent)]" : ""}`}>
               <div>
-                <div className="font-semibold">{exp.role} — {exp.company}</div>
+                <div className="font-semibold">
+                  {exp.role} — {exp.company}
+                  {!exp.visible && <span className="ml-2 text-[10px] font-mono text-muted">(Hidden)</span>}
+                </div>
                 <div className="font-mono text-muted">{exp.periodLabel} · {exp.highlights.length} bullets</div>
               </div>
-              <button type="button" onClick={() => deleteExperienceAction(exp.id).then(() => { toast("Removed experience."); router.refresh(); })} className="p-1.5 text-muted hover:text-rose-400">
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  title="Edit experience"
+                  onClick={() => {
+                    setEditingExpId(exp.id);
+                    setNewExp({
+                      role: exp.role,
+                      company: exp.company,
+                      location: exp.location || "Pakistan",
+                      periodLabel: exp.periodLabel,
+                      badge: exp.badge || "",
+                      highlights: exp.highlights.join("\n"),
+                      visible: exp.visible,
+                    });
+                  }}
+                  className="p-1.5 text-muted hover:text-accent"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title="Delete experience"
+                  onClick={() => {
+                    deleteExperienceAction(exp.id).then(() => {
+                      if (editingExpId === exp.id) {
+                        setEditingExpId(null);
+                        setNewExp({ role: "", company: "", location: "Pakistan", periodLabel: "", badge: "", highlights: "", visible: true });
+                      }
+                      toast("Removed experience.");
+                      router.refresh();
+                    });
+                  }}
+                  className="p-1.5 text-muted hover:text-rose-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -262,20 +328,40 @@ export function SettingsManager({
           <input placeholder="Company" value={newExp.company} onChange={(e) => setNewExp({ ...newExp, company: e.target.value })} className="px-3 py-2 surface-soft outline-none" />
           <input placeholder="Period (e.g. Oct 2026 – Present)" value={newExp.periodLabel} onChange={(e) => setNewExp({ ...newExp, periodLabel: e.target.value })} className="px-3 py-2 surface-soft outline-none" />
           <input placeholder="Badge (e.g. Current Role)" value={newExp.badge} onChange={(e) => setNewExp({ ...newExp, badge: e.target.value })} className="px-3 py-2 surface-soft outline-none" />
-          <textarea rows={2} placeholder="Highlights (one bullet per line)" value={newExp.highlights} onChange={(e) => setNewExp({ ...newExp, highlights: e.target.value })} className="sm:col-span-2 px-3 py-2 surface-soft outline-none" />
-          <button
-            type="button"
-            onClick={async () => {
-              if (!newExp.role || !newExp.company) return toast("Role and company required", "error");
-              await saveExperienceAction(null, newExp);
-              setNewExp({ role: "", company: "", location: "Pakistan", periodLabel: "", badge: "", highlights: "", visible: true });
-              toast("Experience added!");
-              router.refresh();
-            }}
-            className="sm:col-span-2 justify-self-start px-4 py-2 font-mono btn-ghost inline-flex items-center gap-1"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add Experience
-          </button>
+          <textarea rows={3} placeholder="Highlights (one bullet per line)" value={newExp.highlights} onChange={(e) => setNewExp({ ...newExp, highlights: e.target.value })} className="sm:col-span-2 px-3 py-2 surface-soft outline-none" />
+          <label className="sm:col-span-2 flex items-center gap-2 text-xs font-mono cursor-pointer">
+            <input type="checkbox" checked={newExp.visible} onChange={(e) => setNewExp({ ...newExp, visible: e.target.checked })} />
+            Visible on public site
+          </label>
+          <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                if (!newExp.role || !newExp.company) return toast("Role and company required", "error");
+                await saveExperienceAction(editingExpId, newExp);
+                const wasEdit = Boolean(editingExpId);
+                setEditingExpId(null);
+                setNewExp({ role: "", company: "", location: "Pakistan", periodLabel: "", badge: "", highlights: "", visible: true });
+                toast(wasEdit ? "Experience updated!" : "Experience added!");
+                router.refresh();
+              }}
+              className="px-4 py-2 font-mono btn-accent font-semibold inline-flex items-center gap-1"
+            >
+              {editingExpId ? "Save Changes" : <><Plus className="h-3.5 w-3.5" /> Add Experience</>}
+            </button>
+            {editingExpId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingExpId(null);
+                  setNewExp({ role: "", company: "", location: "Pakistan", periodLabel: "", badge: "", highlights: "", visible: true });
+                }}
+                className="px-3.5 py-2 font-mono btn-ghost inline-flex items-center gap-1"
+              >
+                <X className="h-3.5 w-3.5" /> Cancel
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -340,17 +426,111 @@ export function SettingsManager({
 
         <div className="surface p-5 space-y-3 text-xs">
           <h2 className="font-semibold text-sm">Certifications (toggle block ON above when ready)</h2>
-          {certifications.map((c) => (
-            <div key={c.id} className="surface-soft p-3 flex justify-between gap-2">
-              <div><strong>{c.title}</strong> — {c.issuer} ({c.yearLabel})</div>
-              <button type="button" onClick={() => deleteCertificationAction(c.id).then(() => router.refresh())} className="text-muted hover:text-rose-400 shrink-0"><Trash2 className="h-3.5 w-3.5" /></button>
-            </div>
-          ))}
+          {certifications.map((c) => {
+            const isImg = /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(c.credentialUrl || "");
+            return (
+              <div key={c.id} className={`surface-soft p-3 flex items-center justify-between gap-2 ${editingCertId === c.id ? "border-[var(--accent)]" : ""}`}>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {isImg && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.credentialUrl} alt={c.title} className="h-10 w-14 rounded object-cover border border-line shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="truncate"><strong>{c.title}</strong> — {c.issuer} ({c.yearLabel})</div>
+                    {c.credentialUrl && (
+                      <a href={c.credentialUrl} target="_blank" rel="noreferrer" className="text-[11px] font-mono text-accent hover:underline">
+                        {isImg ? "View image ↗" : "Verify link ↗"}
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    title="Edit / upload picture"
+                    onClick={() => {
+                      setEditingCertId(c.id);
+                      setNewCert({
+                        title: c.title,
+                        issuer: c.issuer,
+                        yearLabel: c.yearLabel,
+                        credentialUrl: c.credentialUrl || "",
+                      });
+                    }}
+                    className="p-1.5 text-muted hover:text-accent"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Delete certification"
+                    onClick={() => {
+                      deleteCertificationAction(c.id).then(() => {
+                        if (editingCertId === c.id) {
+                          setEditingCertId(null);
+                          setNewCert({ title: "", issuer: "", yearLabel: "", credentialUrl: "" });
+                        }
+                        router.refresh();
+                      });
+                    }}
+                    className="p-1.5 text-muted hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
           <div className="space-y-2 pt-2 border-t border-line">
             <input placeholder="Certification title" value={newCert.title} onChange={(e) => setNewCert({ ...newCert, title: e.target.value })} className="w-full px-3 py-2 surface-soft outline-none" />
             <input placeholder="Issuer" value={newCert.issuer} onChange={(e) => setNewCert({ ...newCert, issuer: e.target.value })} className="w-full px-3 py-2 surface-soft outline-none" />
             <input placeholder="Year" value={newCert.yearLabel} onChange={(e) => setNewCert({ ...newCert, yearLabel: e.target.value })} className="w-full px-3 py-2 surface-soft outline-none" />
-            <button type="button" onClick={async () => { if (!newCert.title) return; await saveCertificationAction(newCert); setNewCert({ title: "", issuer: "", yearLabel: "", credentialUrl: "" }); toast("Certification added!"); router.refresh(); }} className="px-3 py-1.5 font-mono btn-ghost">+ Add Certification</button>
+            <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+              <input placeholder="Image or verify URL (optional)" value={newCert.credentialUrl} onChange={(e) => setNewCert({ ...newCert, credentialUrl: e.target.value })} className="flex-1 px-3 py-2 surface-soft font-mono outline-none" />
+              <label className="px-3 py-2 font-mono btn-ghost cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0">
+                <Upload className="h-3.5 w-3.5" /> {uploadingCert ? "Uploading..." : "Upload Picture"}
+                <input type="file" accept="image/*" className="hidden" disabled={uploadingCert} onChange={handleCertImageUpload} />
+              </label>
+            </div>
+            {/\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(newCert.credentialUrl || "") && (
+              <div className="flex items-center gap-2 pt-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={newCert.credentialUrl} alt="Certificate preview" className="h-14 w-20 rounded object-cover border border-line" />
+                <button type="button" onClick={() => setNewCert({ ...newCert, credentialUrl: "" })} className="text-[11px] font-mono text-muted hover:text-rose-400">
+                  Remove picture
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!newCert.title) return toast("Title required", "error");
+                  const res = await saveCertificationAction(newCert, editingCertId);
+                  if (!res.ok) return toast(res.error || "Failed to save.", "error");
+                  const wasEdit = Boolean(editingCertId);
+                  setEditingCertId(null);
+                  setNewCert({ title: "", issuer: "", yearLabel: "", credentialUrl: "" });
+                  toast(wasEdit ? "Certification updated!" : "Certification added!");
+                  router.refresh();
+                }}
+                className="px-3.5 py-1.5 font-mono btn-accent font-semibold"
+              >
+                {editingCertId ? "Save Changes" : "+ Add Certification"}
+              </button>
+              {editingCertId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCertId(null);
+                    setNewCert({ title: "", issuer: "", yearLabel: "", credentialUrl: "" });
+                  }}
+                  className="px-3 py-1.5 font-mono btn-ghost"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
