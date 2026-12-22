@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Plus, Trash2, Upload } from "lucide-react";
-import { deleteNoteAction, saveNoteAction, toggleNotePublishedAction } from "@/app/admin/actions";
+import { Copy, Eye, EyeOff, Plus, Trash2, Upload } from "lucide-react";
+import { deleteNoteAction, deleteSubscriberAction, saveNoteAction, toggleNotePublishedAction } from "@/app/admin/actions";
 import { MarkdownView } from "@/components/markdown-view";
 import { useToast } from "@/components/toast-provider";
 import type { NoteDTO } from "@/lib/types";
@@ -18,7 +18,13 @@ const EMPTY_NOTE = {
   published: true,
 };
 
-export function NotesManager({ notes, subscriberCount }: { notes: NoteDTO[]; subscriberCount: number }) {
+interface SubscriberItem {
+  id: string;
+  email: string;
+  createdAt: string;
+}
+
+export function NotesManager({ notes, subscribers }: { notes: NoteDTO[]; subscribers: SubscriberItem[] }) {
   const router = useRouter();
   const { toast, confirm } = useToast();
   const [selectedId, setSelectedId] = useState<string | null>(notes[0]?.id ?? null);
@@ -104,7 +110,7 @@ export function NotesManager({ notes, subscriberCount }: { notes: NoteDTO[]; sub
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
-          <p className="text-xs font-mono text-accent">WRITING &amp; SUBSCRIBERS ({subscriberCount})</p>
+          <p className="text-xs font-mono text-accent">WRITING &amp; SUBSCRIBERS ({subscribers.length})</p>
           <h1 className="display-heading text-2xl sm:text-3xl font-bold mt-0.5">Engineering Notes</h1>
         </div>
         <button
@@ -216,6 +222,65 @@ export function NotesManager({ notes, subscriberCount }: { notes: NoteDTO[]; sub
             {saving ? "Saving..." : isNew ? "Create Note" : "Save Note"}
           </button>
         </form>
+      </div>
+
+      {/* Newsletter Subscribers List */}
+      <div className="surface overflow-hidden">
+        <div className="p-4 border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-semibold text-sm">Newsletter Subscribers ({subscribers.length})</h2>
+            <p className="text-xs font-mono text-muted mt-0.5">New subscribers receive an automated welcome email via Gmail SMTP / Resend.</p>
+          </div>
+          {subscribers.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const all = subscribers.map((s) => s.email).join(", ");
+                navigator.clipboard?.writeText(all).catch(() => {});
+                toast(`Copied ${subscribers.length} subscriber email${subscribers.length === 1 ? "" : "s"}`);
+              }}
+              className="px-3 py-1.5 text-xs font-mono btn-ghost inline-flex items-center gap-1.5"
+            >
+              <Copy className="h-3.5 w-3.5" /> Copy All Emails
+            </button>
+          )}
+        </div>
+        {subscribers.length === 0 ? (
+          <div className="p-6 text-center text-xs font-mono text-muted">
+            No subscribers yet.
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--line)]">
+            {subscribers.map((s) => (
+              <div key={s.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                <div className="flex flex-wrap items-center gap-3 min-w-0">
+                  <span className="text-[var(--fg)] font-medium truncate">{s.email}</span>
+                  <span className="text-muted">
+                    {new Date(s.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: `Remove ${s.email}?`,
+                      description: "Deletes this email from your newsletter subscriber list.",
+                      confirmText: "Remove",
+                      danger: true,
+                    });
+                    if (!ok) return;
+                    await deleteSubscriberAction(s.id);
+                    toast("Subscriber removed.");
+                    router.refresh();
+                  }}
+                  className="text-muted hover:text-rose-400 inline-flex items-center gap-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

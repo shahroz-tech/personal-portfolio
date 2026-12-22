@@ -346,6 +346,14 @@ export async function deleteNoteAction(id: string) {
   return { ok: true };
 }
 
+export async function deleteSubscriberAction(id: string) {
+  await requireAdminSession();
+  assertDb();
+  await prisma.subscriber.delete({ where: { id } });
+  revalidatePortfolio();
+  return { ok: true };
+}
+
 // ==================== MESSAGES ====================
 export async function updateMessageStatusAction(id: string, status: "unread" | "read" | "replied" | "archived") {
   await requireAdminSession();

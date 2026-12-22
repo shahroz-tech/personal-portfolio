@@ -25,7 +25,9 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
       <AdminSidebar email={session.email} unreadCount={unreadCount} dbConfigured={dbConfigured} />
-      <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">{children}</main>
+      <main className="flex-1 w-full md:pl-64">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">{children}</div>
+      </main>
     </div>
   );
 }

@@ -6,11 +6,14 @@ import { NotesManager } from "@/components/admin/notes-manager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminNotesPage() {
-  const [notes, subscriberCount] = await Promise.all([
+  const [notes, subscribers] = await Promise.all([
     getNotes({ includeDrafts: true }),
     isDatabaseConfigured()
-      ? cached("admin:subscriberCount", 60_000, () => prisma.subscriber.count()).catch(() => 0)
-      : Promise.resolve(0),
+      ? cached("admin:subscribers", 30_000, async () => {
+          const rows = await prisma.subscriber.findMany({ orderBy: { createdAt: "desc" } });
+          return rows.map((r) => ({ id: r.id, email: r.email, createdAt: r.createdAt.toISOString() }));
+        }).catch(() => [])
+      : Promise.resolve([]),
   ]);
-  return <NotesManager notes={notes} subscriberCount={subscriberCount} />;
+  return <NotesManager notes={notes} subscribers={subscribers} />;
 }

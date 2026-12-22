@@ -21,7 +21,10 @@ export function AdminSidebar({ email, unreadCount, dbConfigured }: { email: stri
   const pendingHref = navState && navState.from === pathname ? navState.to : null;
 
   return (
-    <aside className="w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-line p-4 md:p-5 flex flex-col gap-5" style={{ backgroundColor: "var(--bg-elev)" }}>
+    <aside
+      className="w-full md:w-64 md:fixed md:inset-y-0 md:left-0 md:z-30 shrink-0 border-b md:border-b-0 md:border-r border-line p-4 md:p-5 flex flex-col gap-5 md:overflow-y-auto"
+      style={{ backgroundColor: "var(--bg-elev)" }}
+    >
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/admin"

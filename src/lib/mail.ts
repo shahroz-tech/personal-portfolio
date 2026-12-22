@@ -174,3 +174,32 @@ export async function sendAdminReplyEmail(input: {
     replyTo: process.env.OWNER_NOTIFY_EMAIL || input.ownerEmail,
   });
 }
+
+export async function sendSubscriberWelcomeEmail(email: string, ownerEmail: string) {
+  const safeEmail = escapeHtml(email);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://mshahroz.vercel.app";
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #0d1117; color: #f3f6f9; border: 1px solid #222a35; border-radius: 12px; padding: 24px;">
+      <p style="font-size: 12px; color: #3ecf8e; font-family: monospace; margin: 0 0 8px;">SUBSCRIPTION CONFIRMED</p>
+      <h2 style="margin: 0 0 12px; font-size: 20px;">Welcome to Engineering Notes</h2>
+      <p style="font-size: 14px; line-height: 1.6; color: #c7d1dc;">
+        Thanks for subscribing with <strong>${safeEmail}</strong>. You&apos;ll receive occasional practical notes on Laravel, Next.js, Python Flask APIs, PostgreSQL, and Redis — zero spam.
+      </p>
+      <p style="margin: 20px 0 0;">
+        <a href="${escapeHtml(siteUrl)}/notes" style="display: inline-block; background: #3ecf8e; color: #041910; font-weight: 600; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-size: 13px;">Browse Notes</a>
+      </p>
+      <p style="font-size: 12px; color: #8b98a8; margin-top: 22px; border-top: 1px solid #222a35; padding-top: 12px;">
+        — Muhammad Shahroz Shahzad
+      </p>
+    </div>
+  `;
+
+  return sendMail({
+    to: email,
+    subject: "Welcome to Muhammad Shahroz Shahzad's Engineering Notes",
+    html,
+    text: `Thanks for subscribing with ${email}!\n\nYou'll receive occasional notes on Laravel, Next.js, Python Flask APIs, PostgreSQL, and Redis.\n\nBrowse notes: ${siteUrl}/notes\n\n— Muhammad Shahroz Shahzad`,
+    replyTo: process.env.OWNER_NOTIFY_EMAIL || ownerEmail,
+  });
+}

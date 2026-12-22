@@ -3,6 +3,8 @@ import { subscribeSchema } from "@/lib/validation";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { invalidateCache } from "@/lib/server-cache";
+import { getSiteSettings } from "@/lib/data";
+import { sendSubscriberWelcomeEmail } from "@/lib/mail";
 
 export async function POST(request: Request) {
   const ip = getClientIp(request.headers);
@@ -31,14 +33,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, message: "Preview mode: connect Supabase to save subscribers." });
   }
 
+  const email = parsed.data.email.toLowerCase();
+
   try {
-    await prisma.subscriber.upsert({
-      where: { email: parsed.data.email.toLowerCase() },
-      update: {},
-      create: { email: parsed.data.email.toLowerCase() },
-    });
+    const existing = await prisma.subscriber.findUnique({ where: { email } });
+    if (existing) {
+      return NextResponse.json({ ok: true, alreadySubscribed: true, message: "You're already subscribed!" });
+    }
+
+    await prisma.subscriber.create({ data: { email } });
+    invalidateCache("admin:subscribers");
     invalidateCache("admin:subscriberCount");
-    return NextResponse.json({ ok: true, message: "Subscribed to new engineering notes!" });
+
+    const settings = await getSiteSettings();
+    const mail = await sendSubscriberWelcomeEmail(email, settings.email);
+
+    return NextResponse.json({
+      ok: true,
+      welcomeSent: mail.sent,
+      message: mail.sent
+        ? "Subscribed! A welcome email has been sent to your inbox."
+        : "Subscribed to new engineering notes!",
+    });
   } catch {
     return NextResponse.json({ error: "Could not save subscription right now." }, { status: 500 });
   }
