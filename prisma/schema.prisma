@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model AdminUser {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String   @default("Muhammad Shahroz Shahzad")
+  passwordHash   String
+  sessionVersion Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model SiteSettings {
+  id                    String   @id @default("singleton")
+  fullName              String   @default("Muhammad Shahroz Shahzad")
+  brandMark             String   @default("MS")
+  domainLabel           String   @default("shahroz.dev")
+  roleLabel             String   @default("Software Engineer · Full-Stack & Backend Systems")
+  headline              String   @default("Muhammad Shahroz Shahzad")
+  bio                   String   @default("I architect scalable multi-tenant Laravel APIs, Python Flask services, real-time MERN apps, and fast Next.js products backed by PostgreSQL, MongoDB & Redis.")
+  location              String   @default("Lahore, PK")
+  timezone              String   @default("Asia/Karachi")
+  availabilityText      String   @default("Open to Full-Time & Freelance")
+  availabilityActive    Boolean  @default(true)
+  email                 String   @default("shahrozshahzad17@gmail.com")
+  phone                 String   @default("0349-5898836")
+  whatsappNumber        String   @default("923495898836")
+  githubUsername        String   @default("shahroz-tech")
+  githubUrl             String   @default("https://github.com/shahroz-tech")
+  linkedinUrl           String   @default("https://www.linkedin.com/in/muhammad-shahroz-shahzad-595882295/")
+  calUrl                String   @default("")
+  resumePdfUrl          String   @default("/resume.pdf")
+  defaultDesign         String   @default("hybrid") // hybrid | mono | swiss | glass
+  allowDesignSwitch     Boolean  @default(true)
+  defaultTheme          String   @default("dark") // dark | light
+  defaultMotion         Boolean  @default(true)
+  allowMotionToggle     Boolean  @default(true)
+  sectionVisibility     Json     @default("{}")
+  updatedAt             DateTime @updatedAt
+}
+
+model Project {
+  id              String              @id @default(cuid())
+  slug            String              @unique
+  title           String
+  summary         String
+  description     String              @db.Text
+  caseStudyMd     String              @db.Text
+  category        String              @default("laravel") // laravel | mern | python | other
+  badge           String              @default("FULL-STACK")
+  statusLabel     String              @default("Live")
+  miniPreviewText String              @default("")
+  techStack       String[]
+  githubUrl       String              @default("")
+  liveUrl         String              @default("")
+  apiPlayground   Json?
+  bentoSpan       String              @default("4") // "7" | "5" | "4"
+  featured        Boolean             @default(true)
+  enabled         Boolean             @default(true)
+  sortOrder       Int                 @default(0)
+  screenshots     ProjectScreenshot[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([enabled, featured, sortOrder])
+}
+
+model ProjectScreenshot {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url         String
+  storagePath String   @default("")
+  alt         String   @default("")
+  caption     String   @default("")
+  isCover     Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([projectId, sortOrder])
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  contentMd   String   @db.Text
+  coverUrl    String   @default("")
+  tags        String[]
+  readMinutes Int      @default(4)
+  views       Int      @default(0)
+  claps       Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([published, createdAt])
+}
+
+model Experience {
+  id           String   @id @default(cuid())
+  role         String
+  company      String
+  location     String   @default("")
+  periodLabel  String
+  badge        String   @default("")
+  highlights   String[]
+  visible      Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model NowUpdate {
+  id          String   @id @default(cuid())
+  dateLabel   String
+  title       String
+  description String
+  isCurrent   Boolean  @default(false)
+  visible     Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  company   String   @default("")
+  quote     String   @db.Text
+  visible   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Certification {
+  id         String   @id @default(cuid())
+  title      String
+  issuer     String
+  yearLabel  String   @default("")
+  credentialUrl String @default("")
+  visible    Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id           String   @id @default(cuid())
+  name         String
+  email        String
+  phone        String   @default("")
+  subject      String
+  message      String   @db.Text
+  status       String   @default("unread") // unread | read | replied | archived
+  replyText    String   @default("") @db.Text
+  repliedAt    DateTime?
+  createdAt    DateTime @default(now())
+
+  @@index([status, createdAt])
+}
+
+model PageViewEvent {
+  id              String   @id @default(cuid())
+  sessionId       String
+  path            String
+  referrer        String   @default("Direct")
+  country         String   @default("")
+  city            String   @default("")
+  device          String   @default("Desktop")
+  browser         String   @default("Browser")
+  durationSeconds Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([sessionId, path])
+  @@index([createdAt])
+}
+
+model ClickEvent {
+  id        String   @id @default(cuid())
+  target    String   // resume_download | github | live_demo | whatsapp | phone | email
+  meta      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([target, createdAt])
+}
