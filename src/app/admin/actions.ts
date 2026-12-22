@@ -479,6 +479,16 @@ export async function deleteCertificationAction(id: string) {
 }
 
 // ==================== ANALYTICS ====================
+export async function deleteSessionAction(sessionId: string) {
+  await requireAdminSession();
+  assertDb();
+  const cleanId = sessionId.trim();
+  if (!cleanId) return { ok: false, error: "Invalid session ID." };
+  await prisma.pageViewEvent.deleteMany({ where: { sessionId: cleanId } });
+  revalidatePortfolio();
+  return { ok: true };
+}
+
 export async function resetAnalyticsAction() {
   await requireAdminSession();
   assertDb();

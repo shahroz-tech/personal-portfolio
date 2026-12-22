@@ -32,12 +32,30 @@ export function AnalyticsTracker() {
     startRef.current = Date.now();
     sentPathRef.current = pathname;
 
-    const send = (durationSeconds: number) => {
+    // Ignore internal same-origin referrers so entry source reflects real external traffic
+    let externalReferrer = "";
+    try {
+      if (document.referrer) {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.origin !== window.location.origin) {
+          externalReferrer = document.referrer;
+        }
+      }
+    } catch {}
+
+    let lastSentDuration = -1;
+    let disposed = false;
+
+    const send = (durationSeconds: number, force = false) => {
+      const rounded = Math.min(7200, Math.max(0, Math.round(durationSeconds)));
+      if (!force && rounded === lastSentDuration) return;
+      lastSentDuration = rounded;
+
       const payload = JSON.stringify({
         sessionId,
         path: sentPathRef.current,
-        durationSeconds: Math.min(7200, Math.max(0, Math.round(durationSeconds))),
-        referrer: document.referrer || "",
+        durationSeconds: rounded,
+        referrer: externalReferrer,
       });
 
       if (navigator.sendBeacon) {
@@ -53,8 +71,10 @@ export function AnalyticsTracker() {
       }
     };
 
-    // Initial page view ping
-    send(0);
+    // Delay initial ping slightly so React StrictMode double-mount doesn't insert duplicate 0s rows
+    const initTimer = setTimeout(() => {
+      if (!disposed) send(0, true);
+    }, 350);
 
     // Periodic heartbeat every 20s for reliable time-spent even if tab stays open
     const interval = setInterval(() => {
@@ -76,10 +96,13 @@ export function AnalyticsTracker() {
     window.addEventListener("pagehide", onPageHide);
 
     return () => {
+      disposed = true;
+      clearTimeout(initTimer);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", onPageHide);
-      send((Date.now() - startRef.current) / 1000);
+      const elapsed = Math.round((Date.now() - startRef.current) / 1000);
+      if (elapsed >= 1) send(elapsed);
     };
   }, [pathname]);
 

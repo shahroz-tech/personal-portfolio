@@ -1,6 +1,6 @@
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { cached } from "@/lib/server-cache";
-import { AnalyticsDashboard } from "@/components/admin/analytics-dashboard";
+import { AnalyticsDashboard, type SessionGroup } from "@/components/admin/analytics-dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export default async function AdminAnalyticsPage() {
           return { day: d.toLocaleDateString("en-US", { weekday: "short" }), views: 0, avgSeconds: 0 };
         })}
         topPages={[]}
-        recentSessions={[]}
+        sessions={[]}
         dbConfigured={false}
       />
     );
@@ -31,7 +31,7 @@ export default async function AdminAnalyticsPage() {
     const [events, resumeDownloads, unreadMessages] = await Promise.all([
       prisma.pageViewEvent.findMany({
         orderBy: { createdAt: "desc" },
-        take: 500,
+        take: 1000,
         select: {
           id: true,
           sessionId: true,
@@ -43,6 +43,7 @@ export default async function AdminAnalyticsPage() {
           browser: true,
           durationSeconds: true,
           createdAt: true,
+          updatedAt: true,
         },
       }),
       prisma.clickEvent.count({ where: { target: "resume_download" } }),
@@ -56,6 +57,7 @@ export default async function AdminAnalyticsPage() {
         ? Math.round(events.reduce((sum, e) => sum + e.durationSeconds, 0) / totalViews)
         : 0;
 
+    // Daily buckets (last 7 days)
     const dayBuckets = new Map<string, { day: string; views: number; sumSec: number }>();
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
@@ -77,6 +79,7 @@ export default async function AdminAnalyticsPage() {
       avgSeconds: b.views > 0 ? Math.round(b.sumSec / b.views) : 0,
     }));
 
+    // Top pages aggregation
     const pageMap = new Map<string, { views: number; sumSec: number }>();
     for (const ev of events) {
       const cur = pageMap.get(ev.path) ?? { views: 0, sumSec: 0 };
@@ -93,19 +96,49 @@ export default async function AdminAnalyticsPage() {
       .sort((a, b) => b.views - a.views)
       .slice(0, 6);
 
-    const recentSessions = events.slice(0, 15).map((e) => ({
-      id: e.id,
-      sessionId: e.sessionId,
-      location: [e.city, e.country].filter(Boolean).join(", "),
-      device: e.device,
-      browser: e.browser,
-      path: e.path,
-      referrer: e.referrer,
-      durationSeconds: e.durationSeconds,
-      createdAt: e.createdAt.toISOString(),
-    }));
+    // Group events by sessionId (newest session first)
+    const sessionMap = new Map<string, typeof events>();
+    for (const ev of events) {
+      const list = sessionMap.get(ev.sessionId) ?? [];
+      list.push(ev);
+      sessionMap.set(ev.sessionId, list);
+    }
 
-    return { totalViews, uniqueVisitors, avgDuration, resumeDownloads, unreadMessages, daily, topPages, recentSessions };
+    const sessions: SessionGroup[] = Array.from(sessionMap.entries())
+      .map(([sessionId, list]) => {
+        // Chronological inside session (oldest first -> newest last)
+        const ordered = [...list].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+        const first = ordered[0];
+        const last = ordered[ordered.length - 1];
+        const locSource = ordered.find((e) => e.city || e.country) ?? last;
+        const location = [locSource.city, locSource.country].filter(Boolean).join(", ");
+        const totalSeconds = ordered.reduce((sum, e) => sum + e.durationSeconds, 0);
+        const uniquePages = Array.from(new Set(ordered.map((e) => e.path)));
+        const firstExternalRef = ordered.find((e) => e.referrer && e.referrer !== "Direct")?.referrer || "Direct";
+
+        return {
+          sessionId,
+          location: location || "Unknown",
+          device: last.device,
+          browser: last.browser,
+          entryReferrer: firstExternalRef,
+          totalSeconds,
+          viewCount: ordered.length,
+          uniquePages,
+          firstSeen: first.createdAt.toISOString(),
+          lastSeen: last.updatedAt.toISOString(),
+          visits: ordered.map((e) => ({
+            id: e.id,
+            path: e.path,
+            referrer: e.referrer,
+            durationSeconds: e.durationSeconds,
+            createdAt: e.createdAt.toISOString(),
+          })),
+        };
+      })
+      .sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime());
+
+    return { totalViews, uniqueVisitors, avgDuration, resumeDownloads, unreadMessages, daily, topPages, sessions };
   });
 
   return <AnalyticsDashboard {...data} dbConfigured />;

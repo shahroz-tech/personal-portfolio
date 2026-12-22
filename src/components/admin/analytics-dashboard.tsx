@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Area,
@@ -11,9 +11,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download, RotateCcw } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, RotateCcw, Search, Trash2 } from "lucide-react";
 import { formatDuration } from "@/lib/utils";
-import { resetAnalyticsAction } from "@/app/admin/actions";
+import { deleteSessionAction, resetAnalyticsAction } from "@/app/admin/actions";
 import { useToast } from "@/components/toast-provider";
 
 interface DailyPoint {
@@ -28,16 +28,26 @@ interface TopPageRow {
   avgSeconds: number;
 }
 
-interface SessionRow {
+export interface SessionVisit {
   id: string;
-  sessionId: string;
-  location: string;
-  device: string;
-  browser: string;
   path: string;
   referrer: string;
   durationSeconds: number;
   createdAt: string;
+}
+
+export interface SessionGroup {
+  sessionId: string;
+  location: string;
+  device: string;
+  browser: string;
+  entryReferrer: string;
+  totalSeconds: number;
+  viewCount: number;
+  uniquePages: string[];
+  firstSeen: string;
+  lastSeen: string;
+  visits: SessionVisit[];
 }
 
 export function AnalyticsDashboard({
@@ -48,7 +58,7 @@ export function AnalyticsDashboard({
   unreadMessages,
   daily,
   topPages,
-  recentSessions,
+  sessions,
   dbConfigured,
 }: {
   totalViews: number;
@@ -58,12 +68,29 @@ export function AnalyticsDashboard({
   unreadMessages: number;
   daily: DailyPoint[];
   topPages: TopPageRow[];
-  recentSessions: SessionRow[];
+  sessions: SessionGroup[];
   dbConfigured: boolean;
 }) {
   const router = useRouter();
   const { toast, confirm } = useToast();
   const [metric, setMetric] = useState<"views" | "avgSeconds">("views");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const filteredSessions = query.trim()
+    ? sessions.filter((s) => {
+        const q = query.trim().toLowerCase();
+        return (
+          s.sessionId.toLowerCase().includes(q) ||
+          s.location.toLowerCase().includes(q) ||
+          s.device.toLowerCase().includes(q) ||
+          s.browser.toLowerCase().includes(q) ||
+          s.entryReferrer.toLowerCase().includes(q) ||
+          s.uniquePages.some((p) => p.toLowerCase().includes(q))
+        );
+      })
+    : sessions;
 
   const handleReset = async () => {
     const ok = await confirm({
@@ -75,10 +102,36 @@ export function AnalyticsDashboard({
     if (!ok) return;
     try {
       await resetAnalyticsAction();
+      setExpandedId(null);
       toast("Analytics cleared.");
       router.refresh();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Failed to reset analytics.", "error");
+    }
+  };
+
+  const handleDeleteSession = async (session: SessionGroup) => {
+    const ok = await confirm({
+      title: `Delete session #${session.sessionId.slice(0, 6)}?`,
+      description: `Removes all ${session.viewCount} recorded page view${session.viewCount === 1 ? "" : "s"} (${formatDuration(session.totalSeconds)} total) for this visitor session.`,
+      confirmText: "Delete Session",
+      danger: true,
+    });
+    if (!ok) return;
+    setDeletingId(session.sessionId);
+    try {
+      const res = await deleteSessionAction(session.sessionId);
+      if (!res.ok) {
+        toast(res.error || "Failed to delete session.", "error");
+        return;
+      }
+      if (expandedId === session.sessionId) setExpandedId(null);
+      toast(`Deleted session #${session.sessionId.slice(0, 6)}.`);
+      router.refresh();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to delete session.", "error");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -108,11 +161,11 @@ export function AnalyticsDashboard({
           <div className="text-2xl font-bold font-mono tabular-nums mt-1">{totalViews}</div>
         </div>
         <div className="surface p-4">
-          <div className="text-xs font-mono text-muted">Unique Visitors</div>
+          <div className="text-xs font-mono text-muted">Unique Sessions</div>
           <div className="text-2xl font-bold font-mono tabular-nums mt-1">{uniqueVisitors}</div>
         </div>
         <div className="surface p-4">
-          <div className="text-xs font-mono text-muted">Avg. Time Spent</div>
+          <div className="text-xs font-mono text-muted">Avg. Time / View</div>
           <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-accent">
             {formatDuration(avgDuration)}
           </div>
@@ -209,14 +262,30 @@ export function AnalyticsDashboard({
         </div>
       </div>
 
-      {/* Recent Sessions Table */}
+      {/* Grouped Sessions Table (click row to expand full page journey + delete session) */}
       <div className="surface overflow-hidden">
-        <div className="p-4 border-b border-line flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-sm">Recent Anonymous Sessions</h2>
-          <span className="text-xs font-mono text-muted">
-            Geo · Device · Referrer · Page · Exact Time Spent
-          </span>
+        <div className="p-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-sm">
+              Visitor Sessions ({filteredSessions.length})
+            </h2>
+            <p className="text-xs font-mono text-muted mt-0.5">
+              Grouped by session — click any row to inspect full page history or delete it
+            </p>
+          </div>
+          {sessions.length > 0 && (
+            <div className="relative w-full sm:w-64">
+              <Search className="h-3.5 w-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filter city, device, page..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs font-mono surface-soft outline-none focus:border-[var(--accent)]"
+              />
+            </div>
+          )}
         </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-mono">
             <thead className="border-b border-line text-muted">
@@ -224,33 +293,158 @@ export function AnalyticsDashboard({
                 <th className="p-3">Session</th>
                 <th className="p-3">Location</th>
                 <th className="p-3">Device</th>
-                <th className="p-3">Page</th>
+                <th className="p-3">Pages</th>
                 <th className="p-3">Referrer</th>
-                <th className="p-3 text-right">Time</th>
+                <th className="p-3">Last Seen</th>
+                <th className="p-3 text-right">Total Time</th>
+                <th className="p-3 text-right w-14">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--line)]">
-              {recentSessions.length === 0 ? (
+              {filteredSessions.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-muted">
+                  <td colSpan={8} className="p-6 text-center text-muted">
                     {dbConfigured
-                      ? "Waiting for first public visitor session."
+                      ? query
+                        ? "No sessions match your filter."
+                        : "Waiting for first public visitor session."
                       : "Connect Supabase to record live visitor sessions."}
                   </td>
                 </tr>
               ) : (
-                recentSessions.map((r) => (
-                  <tr key={r.id}>
-                    <td className="p-3 text-accent">#{r.sessionId.slice(0, 6)}</td>
-                    <td className="p-3">{r.location || "Unknown"}</td>
-                    <td className="p-3">
-                      {r.device} · {r.browser}
-                    </td>
-                    <td className="p-3 max-w-[200px] truncate">{r.path}</td>
-                    <td className="p-3">{r.referrer}</td>
-                    <td className="p-3 text-right tabular-nums text-accent">{formatDuration(r.durationSeconds)}</td>
-                  </tr>
-                ))
+                filteredSessions.map((s) => {
+                  const isOpen = expandedId === s.sessionId;
+                  return (
+                    <React.Fragment key={s.sessionId}>
+                      <tr
+                        onClick={() => setExpandedId(isOpen ? null : s.sessionId)}
+                        className={`cursor-pointer transition-colors hover:bg-[var(--bg-soft)] ${
+                          isOpen ? "bg-[var(--bg-soft)]/70" : ""
+                        }`}
+                      >
+                        <td className="p-3 text-accent whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5">
+                            {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5 text-muted" />}
+                            <span>#{s.sessionId.slice(0, 6)}</span>
+                          </span>
+                        </td>
+                        <td className="p-3 whitespace-nowrap">{s.location}</td>
+                        <td className="p-3 whitespace-nowrap">
+                          {s.device} · {s.browser}
+                        </td>
+                        <td className="p-3 max-w-[210px] truncate">
+                          <span className="text-[var(--fg)]">{s.uniquePages.length}</span>
+                          <span className="text-muted"> {s.uniquePages.length === 1 ? "page" : "pages"}</span>
+                          <span className="text-muted"> ({s.viewCount} views)</span>
+                        </td>
+                        <td className="p-3 whitespace-nowrap">{s.entryReferrer}</td>
+                        <td className="p-3 whitespace-nowrap text-muted">
+                          {new Date(s.lastSeen).toLocaleString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </td>
+                        <td className="p-3 text-right tabular-nums text-accent whitespace-nowrap">
+                          {formatDuration(s.totalSeconds)}
+                        </td>
+                        <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            disabled={deletingId === s.sessionId}
+                            onClick={() => handleDeleteSession(s)}
+                            title={`Delete session #${s.sessionId.slice(0, 6)}`}
+                            aria-label={`Delete session ${s.sessionId.slice(0, 6)}`}
+                            className="p-1.5 rounded hover:bg-[var(--bg-elev)] text-muted hover:text-rose-400 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+
+                      {isOpen && (
+                        <tr>
+                          <td colSpan={8} className="p-4 sm:p-5" style={{ backgroundColor: "color-mix(in srgb, var(--bg) 55%, transparent)" }}>
+                            <div className="space-y-4">
+                              {/* Session Metadata Summary */}
+                              <div className="flex flex-wrap items-start justify-between gap-4 pb-3 border-b border-line text-[11px]">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-1.5">
+                                  <div>
+                                    <span className="text-muted">Session ID: </span>
+                                    <span className="text-[var(--fg)] break-all">{s.sessionId}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-muted">First Seen: </span>
+                                    <span className="text-[var(--fg)]">{new Date(s.firstSeen).toLocaleString()}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-muted">Last Active: </span>
+                                    <span className="text-[var(--fg)]">{new Date(s.lastSeen).toLocaleString()}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-muted">Entry Referrer: </span>
+                                    <span className="text-[var(--fg)]">{s.entryReferrer}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-muted">Device: </span>
+                                    <span className="text-[var(--fg)]">{s.device} · {s.browser}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-muted">Unique Pages: </span>
+                                    <span className="text-accent">{s.uniquePages.join(", ")}</span>
+                                  </div>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  disabled={deletingId === s.sessionId}
+                                  onClick={() => handleDeleteSession(s)}
+                                  className="px-3 py-1.5 rounded-md border border-line text-rose-400 hover:border-rose-400 inline-flex items-center gap-1.5 shrink-0 disabled:opacity-40"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  {deletingId === s.sessionId ? "Deleting..." : "Delete Session History"}
+                                </button>
+                              </div>
+
+                              {/* Chronological Page-by-Page History */}
+                              <div className="space-y-1.5">
+                                <div className="text-[11px] text-muted uppercase tracking-wider">
+                                  Page Journey ({s.visits.length} events)
+                                </div>
+                                <div className="rounded-lg border border-line overflow-hidden divide-y divide-[var(--line)]">
+                                  {s.visits.map((v, idx) => (
+                                    <div key={v.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs surface-soft border-0 rounded-none">
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <span className="text-muted w-5">{String(idx + 1).padStart(2, "0")}</span>
+                                        <span className="text-[var(--fg)] font-medium truncate">{v.path}</span>
+                                        {v.referrer && v.referrer !== "Direct" && (
+                                          <span className="text-[11px] text-muted hidden sm:inline">from {v.referrer}</span>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-4 shrink-0 text-[11px]">
+                                        <span className="text-muted">
+                                          {new Date(v.createdAt).toLocaleTimeString("en-US", {
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                            second: "2-digit",
+                                          })}
+                                        </span>
+                                        <span className="text-accent tabular-nums w-14 text-right">
+                                          {formatDuration(v.durationSeconds)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
               )}
             </tbody>
           </table>
