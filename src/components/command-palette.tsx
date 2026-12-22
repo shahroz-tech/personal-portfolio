@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Copy, Moon, Search, Sparkles, Sun, ShieldCheck, Palette } from "lucide-react";
+import { ArrowRight, Copy, Moon, Search, Sparkles, Sun, Palette } from "lucide-react";
 import { useSite } from "./site-provider";
 import { useToast } from "./toast-provider";
 import type { DesignStyle, NoteDTO, ProjectDTO, SiteSettingsDTO } from "@/lib/types";
@@ -24,14 +24,13 @@ export function CommandPalette({
 
   const items = useMemo(() => {
     const vis = settings.sectionVisibility;
-    const base: { label: string; group: string; run: () => void; icon: "nav" | "theme" | "motion" | "copy" | "admin" | "design" }[] = [
+    const base: { label: string; group: string; run: () => void; icon: "nav" | "theme" | "motion" | "copy" | "design" }[] = [
       { label: "Home", group: "Pages", icon: "nav", run: () => router.push("/") },
       ...(vis.projectsSection ? [{ label: "All Projects", group: "Pages", icon: "nav" as const, run: () => router.push("/projects") }] : []),
       ...(vis.notesSection ? [{ label: "Engineering Notes", group: "Pages", icon: "nav" as const, run: () => router.push("/notes") }] : []),
       { label: "About & Experience", group: "Pages", icon: "nav", run: () => router.push("/about") },
       { label: "Resume (Print & PDF)", group: "Pages", icon: "nav", run: () => router.push("/resume") },
       ...(vis.contactSection ? [{ label: "Contact", group: "Pages", icon: "nav" as const, run: () => router.push("/contact") }] : []),
-      { label: "Admin Studio", group: "Pages", icon: "admin", run: () => router.push("/admin") },
       {
         label: `Copy email (${settings.email})`,
         group: "Actions",
@@ -142,7 +141,6 @@ export function CommandPalette({
                   {item.icon === "theme" && (theme === "dark" ? <Sun className="h-3.5 w-3.5 text-accent shrink-0" /> : <Moon className="h-3.5 w-3.5 text-accent shrink-0" />)}
                   {item.icon === "motion" && <Sparkles className="h-3.5 w-3.5 text-accent shrink-0" />}
                   {item.icon === "copy" && <Copy className="h-3.5 w-3.5 text-muted shrink-0" />}
-                  {item.icon === "admin" && <ShieldCheck className="h-3.5 w-3.5 text-accent shrink-0" />}
                   {item.icon === "design" && <Palette className="h-3.5 w-3.5 text-accent shrink-0" />}
                   <span className="truncate font-medium">{item.label}</span>
                 </span>
