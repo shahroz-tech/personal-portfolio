@@ -46,17 +46,27 @@ export default async function HomePage() {
     .map((p) => p.apiPlayground)
     .filter((item): item is ApiPlaygroundConfig => Boolean(item));
 
-  // Structured data (JSON-LD Person schema for SEO)
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: settings.fullName,
-    jobTitle: settings.roleLabel,
-    email: `mailto:${settings.email}`,
-    telephone: settings.phone,
-    url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-    sameAs: [settings.githubUrl, settings.linkedinUrl].filter(Boolean),
-  };
+  // Structured data (JSON-LD Person + WebSite schema for Google Search & site name)
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://mshahroz.vercel.app";
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      name: settings.fullName,
+      jobTitle: settings.roleLabel,
+      email: `mailto:${settings.email}`,
+      telephone: settings.phone,
+      url: siteUrl,
+      sameAs: [settings.githubUrl, settings.linkedinUrl].filter(Boolean),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: settings.fullName,
+      alternateName: settings.domainLabel,
+      url: siteUrl,
+    },
+  ];
 
   const hasRightHero = vis.heroPortrait || vis.heroJsonCard;
 
