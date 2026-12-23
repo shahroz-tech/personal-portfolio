@@ -12,7 +12,7 @@ export function TrackedLink({
   children,
 }: {
   href: string;
-  target: "resume_download" | "github" | "live_demo" | "whatsapp" | "phone" | "email" | "cal";
+  target: "resume_download" | "github" | "live_demo" | "whatsapp" | "phone" | "email" | "cal" | "fiverr" | "upwork";
   meta?: string;
   className?: string;
   external?: boolean;

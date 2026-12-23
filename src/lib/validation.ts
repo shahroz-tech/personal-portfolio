@@ -98,6 +98,8 @@ export const siteSettingsSchema = z.object({
   githubUsername: z.string().trim().max(60),
   githubUrl: z.string().trim().max(300),
   linkedinUrl: z.string().trim().max(300),
+  fiverrUrl: z.string().trim().max(300).optional().default(""),
+  upworkUrl: z.string().trim().max(300).optional().default(""),
   calUrl: z.string().trim().max(300).optional().default(""),
   resumePdfUrl: z.string().trim().max(500).optional().default("/resume.pdf"),
   defaultDesign: z.enum(["hybrid", "mono", "swiss", "glass"]),
@@ -116,6 +118,6 @@ export const analyticsEventSchema = z.object({
 });
 
 export const clickEventSchema = z.object({
-  target: z.enum(["resume_download", "github", "live_demo", "whatsapp", "phone", "email", "cal"]),
+  target: z.enum(["resume_download", "github", "live_demo", "whatsapp", "phone", "email", "cal", "fiverr", "upwork"]),
   meta: z.string().max(160).optional().default(""),
 });

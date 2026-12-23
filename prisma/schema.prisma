@@ -36,6 +36,8 @@ model SiteSettings {
   githubUsername        String   @default("shahroz-tech")
   githubUrl             String   @default("https://github.com/shahroz-tech")
   linkedinUrl           String   @default("https://www.linkedin.com/in/muhammad-shahroz-shahzad-595882295/")
+  fiverrUrl             String   @default("")
+  upworkUrl             String   @default("")
   calUrl                String   @default("")
   resumePdfUrl          String   @default("/resume.pdf")
   defaultDesign         String   @default("hybrid") // hybrid | mono | swiss | glass

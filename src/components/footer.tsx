@@ -44,6 +44,16 @@ export function Footer({ settings }: { settings: SiteSettingsDTO }) {
           <a href={settings.linkedinUrl} target="_blank" rel="noreferrer" className="hover:text-[var(--fg)]">
             LinkedIn
           </a>
+          {settings.fiverrUrl && (
+            <a href={settings.fiverrUrl} target="_blank" rel="noreferrer" className="hover:text-[var(--fg)]">
+              Fiverr
+            </a>
+          )}
+          {settings.upworkUrl && (
+            <a href={settings.upworkUrl} target="_blank" rel="noreferrer" className="hover:text-[var(--fg)]">
+              Upwork
+            </a>
+          )}
         </div>
       </div>
     </footer>

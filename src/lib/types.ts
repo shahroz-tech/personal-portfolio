@@ -50,6 +50,8 @@ export interface SiteSettingsDTO {
   githubUsername: string;
   githubUrl: string;
   linkedinUrl: string;
+  fiverrUrl: string;
+  upworkUrl: string;
   calUrl: string;
   resumePdfUrl: string;
   defaultDesign: DesignStyle;

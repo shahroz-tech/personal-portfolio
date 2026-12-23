@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Calendar } from "lucide-react";
-import { GithubIcon, LinkedinIcon } from "@/components/social-icons";
+import { FiverrIcon, GithubIcon, LinkedinIcon, UpworkIcon } from "@/components/social-icons";
 import { getNotes, getProjects, getSiteSettings } from "@/lib/data";
 import { PublicShell } from "@/components/public-shell";
 import { ContactForm } from "@/components/contact-form";
@@ -74,6 +74,28 @@ export default async function ContactPage() {
               <a href={settings.linkedinUrl} target="_blank" rel="noreferrer" className="px-3 py-1.5 btn-ghost inline-flex items-center gap-1.5">
                 <LinkedinIcon className="h-3.5 w-3.5" /> LinkedIn
               </a>
+              {settings.fiverrUrl && (
+                <TrackedLink
+                  href={settings.fiverrUrl}
+                  target="fiverr"
+                  meta="contact_page"
+                  external
+                  className="px-3 py-1.5 btn-ghost inline-flex items-center gap-1.5"
+                >
+                  <FiverrIcon className="h-3.5 w-3.5 text-accent" /> Fiverr
+                </TrackedLink>
+              )}
+              {settings.upworkUrl && (
+                <TrackedLink
+                  href={settings.upworkUrl}
+                  target="upwork"
+                  meta="contact_page"
+                  external
+                  className="px-3 py-1.5 btn-ghost inline-flex items-center gap-1.5"
+                >
+                  <UpworkIcon className="h-3.5 w-3.5 text-accent" /> Upwork
+                </TrackedLink>
+              )}
               {settings.calUrl && (
                 <TrackedLink
                   href={settings.calUrl}

@@ -31,6 +31,15 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: "./",
     },
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/icon", sizes: "96x96", type: "image/png" },
+      ],
+      shortcut: "/favicon.ico",
+      apple: "/apple-icon",
+    },
     title: {
       default: `${settings.fullName} — ${settings.roleLabel}`,
       template: `%s | ${settings.fullName}`,

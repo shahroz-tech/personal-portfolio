@@ -20,6 +20,7 @@ import { ApiPlayground } from "@/components/api-playground";
 import { NewsletterBar } from "@/components/newsletter-bar";
 import { ContactForm } from "@/components/contact-form";
 import { CopyButton } from "@/components/copy-button";
+import { FiverrIcon, UpworkIcon } from "@/components/social-icons";
 import { TrackedLink } from "@/components/tracked-link";
 import { MotionReveal } from "@/components/motion-reveal";
 import type { ApiPlaygroundConfig } from "@/lib/types";
@@ -57,7 +58,7 @@ export default async function HomePage() {
       email: `mailto:${settings.email}`,
       telephone: settings.phone,
       url: siteUrl,
-      sameAs: [settings.githubUrl, settings.linkedinUrl].filter(Boolean),
+      sameAs: [settings.githubUrl, settings.linkedinUrl, settings.fiverrUrl, settings.upworkUrl].filter(Boolean),
     },
     {
       "@context": "https://schema.org",
@@ -500,6 +501,35 @@ export default async function HomePage() {
                           className="px-2.5 py-1 text-xs font-mono btn-accent"
                         >
                           WhatsApp
+                        </TrackedLink>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {(settings.fiverrUrl || settings.upworkUrl) && (
+                  <div className="surface p-4 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-mono text-muted">HIRE ON</div>
+                    <div className="flex flex-wrap gap-2 text-xs font-mono">
+                      {settings.fiverrUrl && (
+                        <TrackedLink
+                          href={settings.fiverrUrl}
+                          target="fiverr"
+                          meta="home_contact"
+                          external
+                          className="px-3 py-1.5 btn-ghost inline-flex items-center gap-1.5"
+                        >
+                          <FiverrIcon className="h-3.5 w-3.5 text-accent" /> Fiverr
+                        </TrackedLink>
+                      )}
+                      {settings.upworkUrl && (
+                        <TrackedLink
+                          href={settings.upworkUrl}
+                          target="upwork"
+                          meta="home_contact"
+                          external
+                          className="px-3 py-1.5 btn-ghost inline-flex items-center gap-1.5"
+                        >
+                          <UpworkIcon className="h-3.5 w-3.5 text-accent" /> Upwork
                         </TrackedLink>
                       )}
                     </div>

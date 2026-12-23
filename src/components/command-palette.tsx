@@ -31,6 +31,12 @@ export function CommandPalette({
       { label: "About & Experience", group: "Pages", icon: "nav", run: () => router.push("/about") },
       { label: "Resume (Print & PDF)", group: "Pages", icon: "nav", run: () => router.push("/resume") },
       ...(vis.contactSection ? [{ label: "Contact", group: "Pages", icon: "nav" as const, run: () => router.push("/contact") }] : []),
+      ...(settings.fiverrUrl
+        ? [{ label: "Hire on Fiverr", group: "Freelance", icon: "nav" as const, run: () => window.open(settings.fiverrUrl, "_blank", "noopener,noreferrer") }]
+        : []),
+      ...(settings.upworkUrl
+        ? [{ label: "Hire on Upwork", group: "Freelance", icon: "nav" as const, run: () => window.open(settings.upworkUrl, "_blank", "noopener,noreferrer") }]
+        : []),
       {
         label: `Copy email (${settings.email})`,
         group: "Actions",

@@ -109,7 +109,7 @@ export function AnalyticsTracker() {
   return null;
 }
 
-export function trackClick(target: "resume_download" | "github" | "live_demo" | "whatsapp" | "phone" | "email" | "cal", meta = "") {
+export function trackClick(target: "resume_download" | "github" | "live_demo" | "whatsapp" | "phone" | "email" | "cal" | "fiverr" | "upwork", meta = "") {
   try {
     const payload = JSON.stringify({ target, meta });
     if (navigator.sendBeacon) {

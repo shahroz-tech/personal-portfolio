@@ -13,3 +13,20 @@ export function LinkedinIcon({ className = "h-3.5 w-3.5" }: { className?: string
     </svg>
   );
 }
+
+export function FiverrIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <circle cx="17.8" cy="6.2" r="2.2" />
+      <path d="M14.5 9.6h-3.6V8.4c0-1 .7-1.5 1.8-1.5h1.5V3.4h-2.4c-3.1 0-4.9 1.8-4.9 4.9v1.3H4.6v3.3h2.3V20h4v-7.1h3.6V20h4V9.6h-4Z" />
+    </svg>
+  );
+}
+
+export function UpworkIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M18.6 6.8c-2.2 0-3.9 1.4-4.7 3.7-1.1-1.6-1.9-3.6-2.4-5.2H9v6.6c0 1.3-1 2.3-2.3 2.3s-2.3-1-2.3-2.3V5.3H1.9v6.6c0 2.7 2.2 4.8 4.8 4.8s4.8-2.2 4.8-4.8v-1.1c.5 1 1.1 2.1 1.8 3l-1.5 7.2h2.5l1.1-5.2c1 .6 2.1 1 3.2 1 2.8 0 5-2.2 5-5s-2.2-5-5-5Zm0 7.6c-1 0-1.9-.4-2.7-1.1l.2-.9v-.1c.2-1.1.8-3 2.5-3 1.4 0 2.5 1.1 2.5 2.5s-1.1 2.6-2.5 2.6Z" />
+    </svg>
+  );
+}

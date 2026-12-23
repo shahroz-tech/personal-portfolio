@@ -156,7 +156,13 @@ export async function saveSiteSettingsAction(raw: unknown) {
     return { ok: false, error: parsed.error.issues[0]?.message || "Invalid settings." };
   }
   const d = parsed.data;
-  if (!isValidSafeUrl(d.githubUrl) || !isValidSafeUrl(d.linkedinUrl) || !isValidSafeUrl(d.calUrl)) {
+  if (
+    !isValidSafeUrl(d.githubUrl) ||
+    !isValidSafeUrl(d.linkedinUrl) ||
+    !isValidSafeUrl(d.fiverrUrl) ||
+    !isValidSafeUrl(d.upworkUrl) ||
+    !isValidSafeUrl(d.calUrl)
+  ) {
     return { ok: false, error: "One or more URLs are invalid." };
   }
 

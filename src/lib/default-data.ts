@@ -48,6 +48,8 @@ export const DEFAULT_SETTINGS: SiteSettingsDTO = {
   githubUsername: "shahroz-tech",
   githubUrl: "https://github.com/shahroz-tech",
   linkedinUrl: "https://www.linkedin.com/in/muhammad-shahroz-shahzad-595882295/",
+  fiverrUrl: "",
+  upworkUrl: "",
   calUrl: "",
   resumePdfUrl: "/resume.pdf",
   defaultDesign: "hybrid",
